@@ -82,6 +82,9 @@ src/visualize.py     # Plots & GIFs
 src/stats_analysis.py
 run_experiment.py
 demo.py
+docs/                # notes, topic reservation
+docs/course/         # course rules and topic list (do not edit)
+presentations/       # LaTeX slides (AGH template) + speaker scripts
 ```
 
 ## Presentation tips

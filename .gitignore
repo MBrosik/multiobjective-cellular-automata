@@ -5,3 +5,17 @@ venv/
 results/
 *.egg-info/
 .pytest_cache/
+
+# local agent overlay
+AGENTS.local.md
+
+# LaTeX build files
+*.aux
+*.fdb_latexmk
+*.fls
+*.log
+*.nav
+*.out
+*.snm
+*.synctex.gz
+*.toc

@@ -1,0 +1,359 @@
+% Presentation 1 --- concept and architecture (Topic 8)
+\documentclass[
+  english,
+  aspectratio=169,
+]{beamer}
+
+\usepackage{babel}
+\usepackage[utf8]{inputenc}
+\usepackage[T1]{fontenc}
+\usepackage{booktabs}
+\usepackage{hyperref}
+\usepackage{tikz}
+\usetikzlibrary{arrows.meta,positioning,calc}
+
+\mode<beamer>{
+  \definecolor{links}{HTML}{2A1B81}
+  \hypersetup{colorlinks, linkcolor=, urlcolor=links}
+  \usetheme{AGH}
+}
+
+% Keep title box below AGH header text
+\makeatletter
+\setbeamertemplate{title page}{%
+  \vspace*{2.6cm}%
+  \vbox{}%
+  \vfill
+  \hspace*{0.01\paperwidth}%
+  \begingroup
+  \centering
+  \begin{beamercolorbox}[rounded=true,shadow=true,sep=8pt,wd=0.62\textwidth,center]{title}
+    \usebeamerfont{title}\inserttitle\par
+    \ifx\insertsubtitle\@empty\else
+      \vskip0.25em
+      {\usebeamerfont{subtitle}\usebeamercolor[fg]{subtitle}\insertsubtitle\par}%
+    \fi
+  \end{beamercolorbox}
+  \vskip1em\par
+  \begin{beamercolorbox}[sep=8pt,center]{author}
+    \usebeamerfont{author}\insertauthor
+  \end{beamercolorbox}
+  \begin{beamercolorbox}[sep=8pt,center]{institute}
+    \usebeamerfont{institute}\insertinstitute
+  \end{beamercolorbox}
+  \endgroup
+  \vfill
+}
+\makeatother
+
+\tikzset{
+  box/.style={draw, rounded corners=3pt, fill=gray!10, minimum height=0.9cm,
+    minimum width=2.3cm, align=center, font=\small},
+  arr/.style={-{Stealth[length=2.5mm]}, thick},
+}
+
+\title[Evolving CA]{Evolving Cellular Automata\\as a Multiobjective Problem}
+\subtitle{Progress report 1 --- concept and plan}
+% TODO: add group members
+\author[M.~Bro\'{s}]{%
+  Micha\l{} Bro\'{s}\inst{1}
+}
+\institute[AGH]{%
+  \inst{1}%
+  Evolutionary Algorithms \\
+  AGH University of Krakow
+}
+\date{}
+
+\begin{document}
+
+\begin{frame}[plain]
+  \titlepage
+\end{frame}
+
+%#####################################################################
+\section{Topic}
+%#####################################################################
+
+\begin{frame}{01~~Our topic}
+  \begin{block}{Topic 8}
+    Various ways of evolving cellular automata --- can this be framed as a
+    multiobjective optimization problem?
+  \end{block}
+
+  \vspace{0.4em}
+  \textbf{In simple words:}
+  \begin{itemize}
+    \item We let a computer \emph{evolve} the rules of a small ``world''.
+    \item We want rules that make \emph{interesting} pictures --- not empty, not random noise.
+    \item ``Interesting'' is not one number. So we use \textbf{several goals} at the same time.
+  \end{itemize}
+
+  \vspace{0.4em}
+  \textbf{Main question:} is it better to keep the goals separate, or to mix them
+  into one score?
+\end{frame}
+
+%#####################################################################
+\section{Background}
+%#####################################################################
+
+\begin{frame}{02~~What is a cellular automaton?}
+  \begin{columns}[T]
+    \begin{column}{0.56\textwidth}
+      \begin{itemize}
+        \item A grid of cells. Each cell is \textbf{alive} or \textbf{dead}.
+        \item Every step, each cell looks at its \textbf{8 neighbours}.
+        \item A simple rule decides the next state:
+          \begin{itemize}
+            \item \textbf{B} (birth): a dead cell becomes alive
+            \item \textbf{S} (survival): an alive cell stays alive
+          \end{itemize}
+        \item Example: Conway's Game of Life is \textbf{B3/S23}.
+        \item The grid wraps around (no borders).
+      \end{itemize}
+    \end{column}
+    \begin{column}{0.40\textwidth}
+      \centering
+      \begin{tikzpicture}[scale=0.75]
+        \foreach \x in {0,1,2} \foreach \y in {0,1,2}
+          \draw[fill=gray!8] (\x,\y) rectangle ++(1,1);
+        \fill[orange!70] (0,2) rectangle ++(1,1);
+        \fill[orange!70] (2,2) rectangle ++(1,1);
+        \fill[orange!70] (1,0) rectangle ++(1,1);
+        \draw[very thick, blue!70!black] (1,1) rectangle ++(1,1);
+        \node at (1.5,1.5) {\textbf{?}};
+        \draw[thick] (0,0) rectangle (3,3);
+      \end{tikzpicture}
+
+      \vspace{0.4em}
+      \scriptsize Dead centre cell with 3 alive neighbours.\\
+      In B3/S23 it is \textbf{born}.
+    \end{column}
+  \end{columns}
+\end{frame}
+
+%#####################################################################
+\section{Representation}
+%#####################################################################
+
+\begin{frame}{03~~How we encode a rule (genome)}
+  \textbf{One rule = 18 bits.} Bit $=1$ means ``yes for this number of neighbours''.
+
+  \vspace{0.6em}
+  \centering
+  \begin{tikzpicture}[x=0.62cm, y=0.62cm]
+    \fill[orange!60] (3,0) rectangle ++(1,1);
+    \fill[blue!35] (12,0) rectangle ++(1,1);
+    \fill[blue!35] (13,0) rectangle ++(1,1);
+    \foreach \i/\b in {0/0,1/0,2/0,3/1,4/0,5/0,6/0,7/0,8/0} {
+      \draw (\i,0) rectangle ++(1,1);
+      \node[font=\small] at (\i+0.5,0.5) {\b};
+      \node[font=\tiny] at (\i+0.5,-0.35) {\i};
+    }
+    \foreach \i/\b in {0/0,1/0,2/1,3/1,4/0,5/0,6/0,7/0,8/0} {
+      \draw (\i+10,0) rectangle ++(1,1);
+      \node[font=\small] at (\i+10.5,0.5) {\b};
+      \node[font=\tiny] at (\i+10.5,-0.35) {\i};
+    }
+    \node[font=\small] at (4.5,1.6) {\textbf{Birth} (9 bits)};
+    \node[font=\small] at (14.5,1.6) {\textbf{Survival} (9 bits)};
+    \node[font=\scriptsize] at (9.5,-1.1) {Example above = Conway, B3/S23};
+  \end{tikzpicture}
+
+  \vspace{0.5em}
+  \raggedright
+  \begin{itemize}
+    \item \textbf{Mutation:} flip some random bits.
+    \item \textbf{Crossover:} a child takes each bit from one of two parents.
+    \item \textbf{Repair:} we block rules that explode (e.g.\ B0, B1 fill the whole grid).
+  \end{itemize}
+\end{frame}
+
+%#####################################################################
+\section{Objectives}
+%#####################################################################
+
+\begin{frame}{04~~Three goals (all maximised)}
+  \begin{columns}[T]
+    \begin{column}{0.32\textwidth}
+      \begin{block}{1. Structure}
+        \small
+        Clear shapes and objects.\\
+        Not random noise.\\
+        Shapes stay similar from step to step.
+      \end{block}
+    \end{column}
+    \begin{column}{0.32\textwidth}
+      \begin{block}{2. Activity}
+        \small
+        Something keeps moving.\\
+        Not dead, not frozen.\\
+        Not total chaos.
+      \end{block}
+    \end{column}
+    \begin{column}{0.32\textwidth}
+      \begin{block}{3. Simplicity}
+        \small
+        Fewer ``1'' bits in the rule.\\
+        A short rule is easier to understand.
+      \end{block}
+    \end{column}
+  \end{columns}
+
+  \vspace{0.8em}
+  \begin{alertblock}{Why many goals?}
+    The goals fight each other. More activity often means less structure.
+    There is no single ``best'' rule --- there is a set of good trade-offs.
+  \end{alertblock}
+\end{frame}
+
+\begin{frame}{05~~Pareto front in one picture}
+  \begin{columns}[c]
+    \begin{column}{0.48\textwidth}
+      \centering
+      \begin{tikzpicture}[scale=0.85]
+        \draw[arr] (0,0) -- (5,0) node[below left, font=\small] {structure};
+        \draw[arr] (0,0) -- (0,4) node[above right, font=\small] {activity};
+        \foreach \p in {(0.8,3.3),(1.8,2.9),(2.8,2.3),(3.6,1.5),(4.2,0.7)}
+          \fill[red!70!black] \p circle (3pt);
+        \draw[red!70!black, dashed] (0.8,3.3) -- (1.8,2.9) -- (2.8,2.3) -- (3.6,1.5) -- (4.2,0.7);
+        \foreach \p in {(1.0,1.2),(2.0,1.6),(1.5,2.2),(2.6,0.9),(0.7,0.6),(3.0,1.0)}
+          \fill[gray!60] \p circle (2.5pt);
+        \node[font=\scriptsize, red!70!black] at (3.8,2.9) {Pareto front};
+      \end{tikzpicture}
+
+      \scriptsize (schematic picture, not real data)
+    \end{column}
+    \begin{column}{0.48\textwidth}
+      \begin{itemize}
+        \item Rule A \textbf{dominates} rule B if A is not worse in any goal
+          and better in at least one.
+        \item \textbf{Pareto front} = rules that nobody dominates
+          (red points).
+        \item Our goal: find a \textbf{good and wide} front, not just one point.
+      \end{itemize}
+    \end{column}
+  \end{columns}
+\end{frame}
+
+%#####################################################################
+\section{Methods}
+%#####################################################################
+
+\begin{frame}{06~~Two methods we compare}
+  \begin{columns}[T]
+    \begin{column}{0.48\textwidth}
+      \begin{block}{NSGA-II (multiobjective)}
+        \small
+        \begin{itemize}
+          \item Sorts rules into ``fronts'' by domination.
+          \item Prefers rules in empty areas of the front (diversity).
+          \item Result: a whole set of trade-offs.
+        \end{itemize}
+      \end{block}
+    \end{column}
+    \begin{column}{0.48\textwidth}
+      \begin{block}{Weighted-sum GA (baseline)}
+        \small
+        \begin{itemize}
+          \item Mixes 3 goals into 1 score.
+          \item Each goal gets a fixed weight, e.g.\ 50\% / 35\% / 15\%.
+          \item Classic GA with elitism.
+          \item Result: rules good for \emph{these} weights.
+        \end{itemize}
+      \end{block}
+    \end{column}
+  \end{columns}
+
+  \vspace{0.6em}
+  \centering
+  \begin{tikzpicture}[node distance=0.35cm, box/.append style={minimum width=2.0cm, font=\footnotesize}]
+    \node[box] (init) {Random\\rules};
+    \node[box, right=of init] (sim) {Run CA\\simulation};
+    \node[box, right=of sim] (eval) {Score\\3 goals};
+    \node[box, right=of eval] (sel) {Selection};
+    \node[box, right=of sel] (var) {Mutation +\\crossover};
+    \draw[arr] (init) -- (sim);
+    \draw[arr] (sim) -- (eval);
+    \draw[arr] (eval) -- (sel);
+    \draw[arr] (sel) -- (var);
+    \draw[arr] (var.south) -- ++(0,-0.35) -| (sim.south);
+    \node[font=\scriptsize] at ($(sim.south)!0.5!(var.south)+(0,-0.6)$) {repeat for $G$ generations};
+  \end{tikzpicture}
+\end{frame}
+
+%#####################################################################
+\section{Plan}
+%#####################################################################
+
+\begin{frame}{07~~Planned experiment}
+  \begin{itemize}
+    \item \textbf{Fair comparison:} same population size, same number of generations,
+      same number of evaluations.
+    \item \textbf{Same start:} both methods use the same random seeds.
+    \item \textbf{Many repeats:} at least \textbf{30 runs} per method.
+    \item \textbf{Same test worlds:} every rule starts from random noise and from
+      small known patterns (e.g.\ R-pentomino).
+    \item \textbf{Reference rules:} Conway (B3/S23) and HighLife (B36/S23).
+    \item Every run saves its seed and results to a CSV file.
+  \end{itemize}
+\end{frame}
+
+\begin{frame}{08~~What we will check at the end}
+  \begin{columns}[T]
+    \begin{column}{0.50\textwidth}
+      \textbf{Measures}
+      \begin{itemize}
+        \item \textbf{Hypervolume:} how much space the front covers.
+          Bigger = better.
+        \item \textbf{Front size and diversity:} how many different good rules.
+        \item \textbf{Known rules:} do we find Conway-like rules?
+      \end{itemize}
+    \end{column}
+    \begin{column}{0.46\textwidth}
+      \textbf{Statistics (paired, run by run)}
+      \begin{itemize}
+        \item \textbf{Wilcoxon signed-rank test}
+        \item \textbf{Sign test:} count how often NSGA-II wins
+      \end{itemize}
+    \end{column}
+  \end{columns}
+
+  \vspace{0.2em}
+  \begin{block}{Hypotheses}
+    \textbf{H1:} NSGA-II finds a wider and more varied front.\\
+    \textbf{H2:} weighted-sum GA is as good, but only near its own weights.
+  \end{block}
+  {\scriptsize A ``no difference'' result is also OK --- the goal is a correct analysis.}
+\end{frame}
+
+\begin{frame}{09~~Open questions and risks}
+  \begin{itemize}
+    \item Do our scores really measure ``interesting''?
+      A rule can trick the score (e.g.\ almost empty grid).
+    \item How strict should the repair be?
+      Too strict = very small search space.
+    \item Which weights for the baseline? We may test a few sets.
+    \item \textbf{``Various ways'' (optional):} 1D automata, or
+      \emph{novelty} (how new a rule is) as an extra goal.
+  \end{itemize}
+\end{frame}
+
+\begin{frame}{10~~Next steps}
+  \begin{enumerate}
+    \item Build the CA simulator and the 3 scores.
+    \item Implement NSGA-II and the weighted-sum GA.
+    \item Small test runs; tune the scores.
+    \item Full experiment: 30+ runs, statistics, pictures and animations.
+  \end{enumerate}
+
+  \vspace{0.6em}
+  \begin{block}{Summary}
+    We evolve simple rules for 2D cellular automata.
+    We compare one mixed score with a true multiobjective method.
+    At the end we check, with statistical tests, which one gives better trade-offs.
+  \end{block}
+\end{frame}
+
+\end{document}
