@@ -1,0 +1,1 @@
+"""Evolutionary Cellular Automata — Topic 8 project package."""
