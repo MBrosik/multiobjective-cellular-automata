@@ -62,9 +62,9 @@
 
 \title[Evolving CA]{Evolving Cellular Automata\\as a Multiobjective Problem}
 \subtitle{Progress report 1 --- concept and plan}
-% TODO: add group members
-\author[M.~Bro\'{s}]{%
-  Micha\l{} Bro\'{s}\inst{1}
+\author[M.~Bro\'{s}, M.~Burda]{%
+  Micha\l{} Bro\'{s}\inst{1} \and
+  Micha\l{} Burda\inst{1}
 }
 \institute[AGH]{%
   \inst{1}%
@@ -83,65 +83,42 @@
 \section{Topic}
 %#####################################################################
 
-\begin{frame}{01~~Our topic: various ways to evolve CA rules}
+\begin{frame}{1~~Topic: various ways to evolve CA rules}
   \begin{block}{Topic 8}
     Various ways of evolving cellular automata --- can this be framed as a
     multiobjective optimization problem?
   \end{block}
 
-  \vspace{0.3em}
-  \small
-  We let a computer \emph{evolve} the rules of a small ``world''.
-  ``Interesting'' is not one number, so we use \textbf{several goals}.
-
-  \vspace{0.5em}
+  \vspace{0.6em}
   \centering
   \begin{tikzpicture}[font=\footnotesize,
-      way/.style={draw, rounded corners=4pt, inner sep=5pt, align=center},
       sub/.style={box, minimum width=2.2cm, minimum height=0.8cm, font=\footnotesize}]
-    \node[sub, fill=red!12] (nsga) {Separate goals\\\textbf{NSGA-II}};
+    \node[sub] (ca) {2D Life-like\\rules (B/S)};
+    \node[sub, fill=red!12, right=1.0cm of ca] (nsga) {Separate goals\\\textbf{NSGA-II}};
     \node[font=\small\bfseries, right=0.2cm of nsga] (vs) {vs};
     \node[sub, fill=blue!10, right=0.2cm of vs] (ga) {One mixed score\\\textbf{weighted GA}};
-    \node[font=\small\bfseries, above=0.15cm of vs] {Way 1 (main)};
+    \node[font=\small\bfseries, above=0.15cm of vs] {Two ways to evolve};
     \draw[rounded corners=4pt, thick] ($(nsga.south west)+(-0.15,-0.15)$)
       rectangle ($(ga.north east)+(0.15,0.55)$);
-
-    \node[sub, right=0.8cm of ga] (d2) {2D Life-like\\rules (now)};
-    \node[sub, fill=white, dashed, right=0.35cm of d2] (d1) {1D rules\\(later, if time)};
-    \draw[arr] (d2) -- (d1);
-    \node[font=\small\bfseries] at ($(d2.north)!0.5!(d1.north)+(0,0.3)$) {Way 2 (optional)};
-    \draw[rounded corners=4pt, thick, gray] ($(d2.south west)+(-0.15,-0.15)$)
-      rectangle ($(d1.north east)+(0.15,0.55)$);
+    \draw[arr] (ca) -- ($(nsga.west)+(-0.15,0)$);
   \end{tikzpicture}
 
-  \vspace{0.6em}
-  \raggedright
-  \textbf{Main question:} is it better to keep the goals separate,
-  or to mix them into one score?
+  \vspace{0.8em}
+  \begin{beamercolorbox}[rounded=true,sep=5pt,center]{block body}
+    \textbf{Main question:} is it better to keep the goals separate,
+    or to mix them into one score?
+  \end{beamercolorbox}
 \end{frame}
 
 %#####################################################################
-\section{Background}
+\section{Representation}
 %#####################################################################
 
-\begin{frame}{02~~What is a cellular automaton?}
+\begin{frame}{2~~Cellular automaton and genome}
   \begin{columns}[T]
-    \begin{column}{0.56\textwidth}
-      \begin{itemize}
-        \item A grid of cells. Each cell is \textbf{alive} or \textbf{dead}.
-        \item Every step, each cell looks at its \textbf{8 neighbours}.
-        \item A simple rule decides the next state:
-          \begin{itemize}
-            \item \textbf{B} (birth): a dead cell becomes alive
-            \item \textbf{S} (survival): an alive cell stays alive
-          \end{itemize}
-        \item Example: Conway's Game of Life is \textbf{B3/S23}.
-        \item The grid wraps around (no borders).
-      \end{itemize}
-    \end{column}
-    \begin{column}{0.40\textwidth}
+    \begin{column}{0.27\textwidth}
       \centering
-      \begin{tikzpicture}[scale=0.75]
+      \begin{tikzpicture}[scale=0.55]
         \foreach \x in {0,1,2} \foreach \y in {0,1,2}
           \draw[fill=gray!8] (\x,\y) rectangle ++(1,1);
         \fill[orange!70] (0,2) rectangle ++(1,1);
@@ -152,115 +129,99 @@
         \draw[thick] (0,0) rectangle (3,3);
       \end{tikzpicture}
 
-      \vspace{0.4em}
-      \scriptsize Dead centre cell with 3 alive neighbours.\\
-      In B3/S23 it is \textbf{born}.
+      \vspace{0.3em}
+      \scriptsize Cell sees \textbf{8 neighbours}.\\
+      3 alive $\Rightarrow$ \textbf{born} (B3)
     \end{column}
-  \end{columns}
-\end{frame}
+    \begin{column}{0.71\textwidth}
+      \centering
+      \begin{tikzpicture}[x=0.42cm, y=0.42cm]
+        \fill[orange!60] (3,0) rectangle ++(1,1);
+        \fill[blue!35] (12,0) rectangle ++(1,1);
+        \fill[blue!35] (13,0) rectangle ++(1,1);
+        \foreach \i/\b in {0/0,1/0,2/0,3/1,4/0,5/0,6/0,7/0,8/0} {
+          \draw (\i,0) rectangle ++(1,1);
+          \node[font=\footnotesize] at (\i+0.5,0.5) {\b};
+          \node[font=\tiny] at (\i+0.5,-0.4) {\i};
+        }
+        \foreach \i/\b in {0/0,1/0,2/1,3/1,4/0,5/0,6/0,7/0,8/0} {
+          \draw (\i+10,0) rectangle ++(1,1);
+          \node[font=\footnotesize] at (\i+10.5,0.5) {\b};
+          \node[font=\tiny] at (\i+10.5,-0.4) {\i};
+        }
+        \node[font=\footnotesize] at (4.5,1.6) {\textbf{Birth} (9 bits)};
+        \node[font=\footnotesize] at (14.5,1.6) {\textbf{Survival} (9 bits)};
+        \node[font=\scriptsize] at (9.5,-1.3) {Genome = 18 bits.\ Example: Conway's Life, B3/S23};
+      \end{tikzpicture}
 
-%#####################################################################
-\section{Representation}
-%#####################################################################
-
-\begin{frame}{03~~How we encode a rule (genome)}
-  \textbf{One rule = 18 bits.} Bit $=1$ means ``yes for this number of neighbours''.
-
-  \vspace{0.4em}
-  \centering
-  \begin{tikzpicture}[x=0.58cm, y=0.58cm]
-    \fill[orange!60] (3,0) rectangle ++(1,1);
-    \fill[blue!35] (12,0) rectangle ++(1,1);
-    \fill[blue!35] (13,0) rectangle ++(1,1);
-    \foreach \i/\b in {0/0,1/0,2/0,3/1,4/0,5/0,6/0,7/0,8/0} {
-      \draw (\i,0) rectangle ++(1,1);
-      \node[font=\small] at (\i+0.5,0.5) {\b};
-      \node[font=\tiny] at (\i+0.5,-0.35) {\i};
-    }
-    \foreach \i/\b in {0/0,1/0,2/1,3/1,4/0,5/0,6/0,7/0,8/0} {
-      \draw (\i+10,0) rectangle ++(1,1);
-      \node[font=\small] at (\i+10.5,0.5) {\b};
-      \node[font=\tiny] at (\i+10.5,-0.35) {\i};
-    }
-    \node[font=\small] at (4.5,1.6) {\textbf{Birth} (9 bits)};
-    \node[font=\small] at (14.5,1.6) {\textbf{Survival} (9 bits)};
-    \node[font=\scriptsize] at (9.5,-1.1) {Example above = Conway, B3/S23};
-  \end{tikzpicture}
-
-  \vspace{0.1em}
-  \raggedright
-  \begin{columns}[T]
-    \begin{column}{0.50\textwidth}
+      \vspace{0.4em}
+      \raggedright
       \small
       \begin{itemize}
         \setlength{\itemsep}{0.1em}
-        \item \textbf{Mutation:} flip some random bits.
-        \item \textbf{Crossover:} a child takes each bit from one of two parents.
-        \item \textbf{Repair (plan):} we will block rules that explode
-          (e.g.\ B0, B1 fill the whole grid).
+        \item \textbf{Mutation:} flip bits. \textbf{Crossover:} mix two parents.
+        \item \textbf{Repair:} B3 always on; B0, B1, B7, B8 and S0, S1, S7, S8 off;
+          at most 2 birth and 3 survival bits.
       \end{itemize}
     \end{column}
-    \begin{column}{0.46\textwidth}
-      \begin{block}{Search space}
-        \small
-        $2^{18} = 262\,144$ rules; repair makes it smaller.\\[0.15em]
-        This is a strength: we plan to score \textbf{all} rules (or a big
-        sample) once $\Rightarrow$ a \textbf{true Pareto front} as a reference.
-      \end{block}
-    \end{column}
   \end{columns}
+
+  \vspace{0.5em}
+  \begin{block}{Repair keeps rules Life-like}
+    \small
+    $2^{18} = 262\,144$ bit strings, but after repair only \textbf{sparse rules with B3}
+    (like Conway) remain $\Rightarrow$ no rules that fill the grid at once.
+  \end{block}
 \end{frame}
 
 %#####################################################################
 \section{Objectives}
 %#####################################################################
 
-\begin{frame}{04~~Three goals we can measure (all maximised)}
+\begin{frame}{3~~Three goals we can measure (all maximised)}
   \centering
-  \begin{tikzpicture}[x=0.27cm, y=0.27cm, font=\scriptsize]
-    % dead
+  \begin{tikzpicture}[x=0.26cm, y=0.26cm, font=\scriptsize]
     \begin{scope}
       \cagrid{7}
-      \node[align=center] at (3.5,-1.9) {\textbf{Dead}: no shapes,\\no change};
+      \node[align=center] at (3.5,-1.8) {\textbf{Empty}: nothing happens};
     \end{scope}
-    % noise
-    \begin{scope}[xshift=4.6cm]
+    \begin{scope}[xshift=4.4cm]
       \foreach \x/\y in {0/0,2/0,3/0,6/0,1/1,4/1,5/1,0/2,2/2,3/2,6/2,1/3,3/3,4/3,
                          0/4,2/4,5/4,6/4,1/5,3/5,4/5,0/6,2/6,5/6,6/6}
         \fill[gray!70] (\x,\y) rectangle ++(1,1);
       \cagrid{7}
-      \node[align=center] at (3.5,-1.9) {\textbf{Noise}: no shapes,\\too much change};
+      \node[align=center] at (3.5,-1.8) {\textbf{Noise}: no shapes};
     \end{scope}
-    % interesting
-    \begin{scope}[xshift=9.2cm]
-      \foreach \x/\y in {2/5,3/4,1/3,2/3,3/3, 5/0,6/0,5/1,6/1}
+    \begin{scope}[xshift=8.8cm]
+      \foreach \x/\y in {2/5,3/4,1/3,2/3,3/3}
         \fill[orange!75] (\x,\y) rectangle ++(1,1);
       \cagrid{7}
-      \draw[arr, blue!70!black, dashed] (3.8,3.2) -- (5.2,1.8);
-      \node[align=center] at (3.5,-1.9) {\textbf{Interesting}: clear shapes,\\gentle change};
+      \draw[arr, blue!70!black, dashed] (3.8,3.2) -- (5.6,1.4);
+      \node[align=center] at (3.5,-1.8) {\textbf{Glider}: what we want};
     \end{scope}
   \end{tikzpicture}
 
-  \vspace{0.3em}
+  \vspace{0.5em}
   \raggedright
   \small
   \begin{tabular}{@{}l l@{}}
-    \textbf{Structure}  & clean edges + a few connected blobs + next frame looks similar \\
-    \textbf{Activity}   & share of cells that change per step --- best in a gentle middle band \\
-    \textbf{Simplicity} & $1 - (\text{number of 1-bits})/18$ --- fewer 1-bits = simpler rule \\
+    \textbf{Structure}  & clear shapes, and the next frame looks similar \\
+    \textbf{Activity}   & share of cells that change per step (best: a middle band) \\
+    \textbf{Simplicity} & $1 - (\text{number of 1-bits})/18$ \\
   \end{tabular}
 
-  \vspace{0.4em}
+  \vspace{0.5em}
   \footnotesize
-  Each goal is a number from 0 to 1.
-  \textbf{Anti-trick rule:} empty or almost empty grid $\Rightarrow$ structure $=$ activity $=0$.
+  All goals are in $[0,1]$.
+  \textbf{Anti-trick:} scores use target bands, so empty or exploding grids
+  score lower than Life-like ones.
 \end{frame}
 
-\begin{frame}{05~~Pareto front in one picture}
+\begin{frame}{4~~Pareto front: why the goals fight}
   \begin{columns}[c]
-    \begin{column}{0.48\textwidth}
+    \begin{column}{0.46\textwidth}
       \centering
-      \begin{tikzpicture}[scale=0.85]
+      \begin{tikzpicture}[scale=0.8]
         \draw[arr] (0,0) -- (5,0) node[below left, font=\small] {structure};
         \draw[arr] (0,0) -- (0,4) node[above right, font=\small] {activity};
         \foreach \p in {(0.8,3.3),(1.8,2.9),(2.8,2.3),(3.6,1.5),(4.2,0.7)}
@@ -273,14 +234,13 @@
 
       \scriptsize (sketch, not real data)
     \end{column}
-    \begin{column}{0.48\textwidth}
+    \begin{column}{0.50\textwidth}
       \begin{itemize}
-        \item The goals \textbf{fight}: more activity often means less structure.
-        \item Rule A \textbf{dominates} rule B if A is not worse in any goal
-          and better in at least one.
-        \item \textbf{Pareto front} = rules that nobody dominates
-          (red points).
-        \item We want a \textbf{good and wide} front, not just one point.
+        \setlength{\itemsep}{0.5em}
+        \item More activity often breaks the shapes, so structure goes down.
+        \item So there is \textbf{no single best rule}.
+        \item \textbf{Pareto front} (red) = rules that no other rule beats in every goal.
+        \item We want a front that is \textbf{good and wide}.
       \end{itemize}
     \end{column}
   \end{columns}
@@ -290,258 +250,126 @@
 \section{Methods}
 %#####################################################################
 
-\begin{frame}{06~~Two methods we compare}
+\begin{frame}{5~~Two methods we compare}
   \begin{columns}[T]
     \begin{column}{0.48\textwidth}
-      \begin{block}{NSGA-II (multiobjective)}
+      \begin{block}{NSGA-II (goals kept separate)}
+        \centering
+        \begin{tikzpicture}[scale=0.42]
+          \draw[arr] (0,0) -- (5,0);
+          \draw[arr] (0,0) -- (0,3.6);
+          \foreach \p in {(0.7,3.0),(1.6,2.7),(2.5,2.2),(3.3,1.5),(3.9,0.7)}
+            \fill[red!70!black] \p circle (5pt);
+        \end{tikzpicture}
+
+        \raggedright
         \small
-        \begin{itemize}
-          \item Sorts rules into ``fronts'' by domination.
-          \item Prefers rules in empty areas of the front (diversity).
-          \item Result: a whole set of trade-offs.
-        \end{itemize}
+        Sorts by domination, keeps variety\\
+        $\Rightarrow$ a \textbf{whole front} in one run.
       \end{block}
     \end{column}
     \begin{column}{0.48\textwidth}
       \begin{block}{Weighted-sum GA (baseline)}
+        \centering
+        \begin{tikzpicture}[scale=0.42]
+          \draw[arr] (0,0) -- (5,0);
+          \draw[arr] (0,0) -- (0,3.6);
+          \draw[-{Stealth[length=1.5mm]}, blue!70!black, dashed, thick] (0,0) -- (2.5,2.2)
+            node[pos=0.5, below right, font=\scriptsize] {$w$};
+          \foreach \p in {(2.3,2.5),(2.7,2.2),(2.9,1.9)}
+            \fill[blue!70!black] \p circle (5pt);
+        \end{tikzpicture}
+
+        \raggedright
         \small
-        \begin{itemize}
-          \item Mixes 3 goals into 1 score (fixed weights, e.g.\ 50/35/15\%).
-          \item Classic GA, keeps the best (elitism).
-          \item Result: good for \emph{these} weights only.
-        \end{itemize}
+        One score: $w = (0.5,\,0.35,\,0.15)$\\
+        $\Rightarrow$ gathers at \textbf{one trade-off}.
       \end{block}
     \end{column}
   \end{columns}
 
   \vspace{0.6em}
-  \centering
-  \begin{tikzpicture}[node distance=0.35cm, box/.append style={minimum width=2.0cm, font=\footnotesize}]
-    \node[box] (init) {Random\\rules};
-    \node[box, right=of init] (sim) {Run CA\\simulation};
-    \node[box, right=of sim] (eval) {Score\\3 goals};
-    \node[box, right=of eval] (sel) {Selection};
-    \node[box, right=of sel] (var) {Mutation +\\crossover};
-    \draw[arr] (init) -- (sim);
-    \draw[arr] (sim) -- (eval);
-    \draw[arr] (eval) -- (sel);
-    \draw[arr] (sel) -- (var);
-    \draw[arr] (var.south) -- ++(0,-0.35) -| (sim.south);
-    \node[font=\scriptsize] at ($(sim.south)!0.5!(var.south)+(0,-0.6)$) {same loop for both; repeat until the budget is used};
-  \end{tikzpicture}
-\end{frame}
-
-\begin{frame}{07~~Fair comparison: a front from the weighted-sum GA}
-  \begin{columns}[c]
-    \begin{column}{0.44\textwidth}
-      \centering
-      \begin{tikzpicture}[scale=0.8]
-        \draw[arr] (0,0) -- (5,0) node[below left, font=\small] {structure};
-        \draw[arr] (0,0) -- (0,4) node[above right, font=\small] {activity};
-        \foreach \p in {(1.0,1.2),(2.0,1.6),(1.5,2.2),(2.6,0.9),(0.7,0.6),(3.0,1.0),(2.2,2.4),(3.3,1.6)}
-          \fill[gray!55] \p circle (2.3pt);
-        \foreach \p in {(0.7,3.3),(1.8,3.0),(2.9,2.4),(3.7,1.5),(4.2,0.6)}
-          \fill[red!70!black] \p circle (3pt);
-        \foreach \p/\l in {(1.8,3.0)/w_1,(2.9,2.4)/w_2,(3.7,1.5)/w_3}
-          \draw[-{Stealth[length=2mm]}, blue!70!black, dashed, thick] (0,0) -- \p
-            node[pos=0.55, font=\scriptsize, fill=white, inner sep=1pt] {$\l$};
-      \end{tikzpicture}
-
-      \scriptsize (sketch, not real data)\\
-      grey = archive \quad red = non-dominated
-    \end{column}
-    \begin{column}{0.52\textwidth}
-      \small
-      \textbf{Problem:} a weighted GA gives one best rule, not a front.
-      Hypervolume needs a front.
-
-      \vspace{0.4em}
-      \textbf{Our plan:}
-      \begin{enumerate}
-        \setlength{\itemsep}{0.15em}
-        \item Run it with a few weight vectors $w_1, w_2, w_3$.
-          Together they get the \textbf{same evaluation budget}
-          as one NSGA-II run.
-        \item \textbf{Archive:} keep every rule we scored.
-        \item Front $=$ non-dominated rules in the archive.
-      \end{enumerate}
-
-      \vspace{0.3em}
-      Same steps for NSGA-II $\Rightarrow$ a fair comparison.
-    \end{column}
-  \end{columns}
+  \small
+  \textbf{Fair comparison:} same population size $\times$ generations
+  ($=$ \textbf{same evaluation budget}) and the \textbf{same seeds}.
+  Front of each method $=$ non-dominated rules of its \textbf{final population}.
 \end{frame}
 
 %#####################################################################
 \section{Plan}
 %#####################################################################
 
-\begin{frame}{08~~Planned experiment}
+\begin{frame}{6~~Planned experiment}
   \centering
-  \begin{tikzpicture}[node distance=0.3cm,
-      box/.append style={minimum width=2.0cm, minimum height=1.0cm, font=\footnotesize},
-      times/.style={font=\large\bfseries}]
-    \node[box, fill=red!10] (m) {\textbf{2 methods}\\NSGA-II, weighted GA};
+  \begin{tikzpicture}[node distance=0.15cm,
+      box/.append style={minimum width=1.6cm, minimum height=0.95cm, font=\footnotesize},
+      times/.style={font=\bfseries}]
+    \node[box, fill=red!10] (m) {\textbf{2 methods}};
     \node[times, right=of m] (x1) {$\times$};
     \node[box, right=of x1] (s) {\textbf{$\geq$30 seeds}\\same for both};
     \node[times, right=of s] (x2) {$\times$};
-    \node[box, right=of x2] (b) {\textbf{same}\\\textbf{eval.\ budget}};
-    \node[box, fill=blue!8, below=0.9cm of m] (r) {Runs\\(seed, method)};
-    \node[box, fill=blue!8, right=0.9cm of r] (c) {\textbf{CSV file}\\seed, rules, scores};
-    \node[box, fill=green!12, right=0.9cm of c] (t) {\textbf{Paired tests}\\run by run};
-    \draw[arr] (b.south) -- ++(0,-0.45) -| (r.north);
-    \draw[arr] (r) -- (c);
+    \node[box, right=of x2] (b) {\textbf{same}\\eval.\ budget};
+    \node[box, fill=blue!8, right=0.4cm of b] (c) {\textbf{Fronts}\\+ HV};
+    \node[box, fill=green!12, right=0.4cm of c] (t) {\textbf{Paired tests}\\Wilcoxon\\+ sign test};
+    \draw[arr] (b) -- (c);
     \draw[arr] (c) -- (t);
+  \end{tikzpicture}
+
+  \vspace{0.5em}
+  \begin{columns}[c]
+    \begin{column}{0.28\textwidth}
+      \centering
+      \begin{tikzpicture}[scale=0.55]
+        \fill[green!20] (0,0) -- (0,3.2) -- (0.8,3.2) -- (0.8,2.7) -- (1.9,2.7)
+          -- (1.9,1.9) -- (2.9,1.9) -- (2.9,0.9) -- (3.8,0.9) -- (3.8,0) -- cycle;
+        \draw[arr] (0,0) -- (4.6,0);
+        \draw[arr] (0,0) -- (0,3.8);
+        \foreach \p in {(0.8,3.2),(1.9,2.7),(2.9,1.9),(3.8,0.9)}
+          \fill[red!70!black] \p circle (4pt);
+        \node[font=\small] at (1.4,1.2) {HV};
+        \fill (0,0) circle (3pt);
+        \node[font=\tiny, below left] at (0,0) {(0,0)};
+      \end{tikzpicture}
+
+      \tiny (sketch, not real data)
+    \end{column}
+    \begin{column}{0.68\textwidth}
+      \begin{block}{How we judge}
+        \small
+        \textbf{HV} = area under the front (structure $\times$ activity),\\
+        ref.\ point $(0,0)$, goals in $[0,1]$.\\[0.3em]
+        \textbf{H0:} no difference in HV between the methods.\\
+        \textbf{H1:} NSGA-II gets a higher HV.\\[0.3em]
+        Reference rules: Conway (B3/S23), HighLife (B36/S23).
+      \end{block}
+    \end{column}
+  \end{columns}
+\end{frame}
+
+\begin{frame}{7~~Risks and next steps}
+  \textbf{Next steps}
+
+  \vspace{0.3em}
+  \centering
+  \begin{tikzpicture}[node distance=0.35cm,
+      box/.append style={minimum width=2.1cm, minimum height=1.0cm, font=\footnotesize}]
+    \node[box] (a) {Simulator\\+ 3 scores};
+    \node[box, right=of a] (b) {NSGA-II,\\weighted GA};
+    \node[box, right=of b] (c) {Test runs, then\\$\geq$30 seeds};
+    \node[box, fill=green!12, right=of c] (d) {HV, Wilcoxon\\+ sign test};
+    \draw[arr] (a) -- (b);
+    \draw[arr] (b) -- (c);
+    \draw[arr] (c) -- (d);
   \end{tikzpicture}
 
   \vspace{0.6em}
   \raggedright
-  \begin{columns}[T]
-    \begin{column}{0.52\textwidth}
-      \textbf{Start worlds for every rule}
-
-      \vspace{0.2em}
-      \begin{tikzpicture}[x=0.22cm, y=0.22cm]
-        \foreach \x/\y in {0/0,2/0,4/1,1/1,3/2,0/3,2/3,4/3,1/4,3/4}
-          \fill[gray!70] (\x,\y) rectangle ++(1,1);
-        \cagrid{5}
-        \node[font=\scriptsize, right] at (5.4,2.5) {random noise};
-        \begin{scope}[xshift=3.2cm]
-          \foreach \x/\y in {2/3,3/3,1/2,2/2,2/1}
-            \fill[orange!75] (\x,\y) rectangle ++(1,1);
-          \cagrid{5}
-          \node[font=\scriptsize, right, align=left] at (5.4,2.5)
-            {R-pentomino\\(small known\\seed pattern)};
-        \end{scope}
-      \end{tikzpicture}
-    \end{column}
-    \begin{column}{0.44\textwidth}
-      \textbf{Reference rules}
-      \small
-      \begin{itemize}
-        \item Conway: B3/S23
-        \item HighLife: B36/S23\\
-          {\footnotesize (a known Life-like rule)}
-      \end{itemize}
-    \end{column}
-  \end{columns}
-\end{frame}
-
-\begin{frame}{09~~How we score a front}
-  \begin{columns}[c]
-    \begin{column}{0.44\textwidth}
-      \centering
-      \begin{tikzpicture}[scale=0.8]
-        \fill[green!20] (0,0) -- (0,3.2) -- (0.8,3.2) -- (0.8,2.7) -- (1.9,2.7)
-          -- (1.9,1.9) -- (2.9,1.9) -- (2.9,0.9) -- (3.8,0.9) -- (3.8,0) -- cycle;
-        \draw[arr] (0,0) -- (5,0);
-        \draw[arr] (0,0) -- (0,4) node[above right, font=\small] {activity};
-        \node[font=\small, below] at (2.8,-0.05) {structure};
-        \foreach \p in {(0.8,3.2),(1.9,2.7),(2.9,1.9),(3.8,0.9)}
-          \fill[red!70!black] \p circle (3pt);
-        \node[font=\small] at (1.5,1.2) {HV};
-        \fill (0,0) circle (2.5pt);
-        \node[font=\scriptsize, below left, align=right] at (0,0) {ref.\\(0,0)};
-        \draw (4.5,0.08) -- (4.5,-0.08) node[below, font=\scriptsize] {1};
-        \draw (0.08,3.6) -- (-0.08,3.6) node[left, font=\scriptsize] {1};
-      \end{tikzpicture}
-
-      \scriptsize (sketch, not real data)
-    \end{column}
-    \begin{column}{0.52\textwidth}
-      \small
-      \textbf{Hypervolume (HV)} = green area between the front and a
-      reference point. Bigger = better.
-      \begin{itemize}
-        \setlength{\itemsep}{0.1em}
-        \item Goals are in $[0,1]$ $\Rightarrow$ reference point $=$
-          worst point $(0,0)$.
-        \item HV on structure $\times$ activity;
-          simplicity is reported next to it.
-      \end{itemize}
-
-      \vspace{0.2em}
-      \textbf{Also:}
-      \begin{itemize}
-        \setlength{\itemsep}{0.1em}
-        \item Front size: how many different good rules.
-        \item Distance to the true front (slide 03).
-        \item Do we find Conway-like rules?
-      \end{itemize}
-    \end{column}
-  \end{columns}
-\end{frame}
-
-\begin{frame}{10~~Hypotheses and tests}
-  \begin{columns}[T]
-    \begin{column}{0.50\textwidth}
-      \begin{block}{H1}
-        \small
-        NSGA-II gets a \textbf{higher hypervolume} and a more varied front.
-      \end{block}
-      \vspace{0.3em}
-      \begin{block}{H2}
-        \small
-        Weighted-sum GA gets a \textbf{higher value of its own mixed score}.
-      \end{block}
-      \vspace{0.3em}
-      \scriptsize
-      A ``no difference'' result is also OK ---
-      the goal is a correct analysis.
-    \end{column}
-    \begin{column}{0.46\textwidth}
-      \centering
-      \footnotesize
-      \begin{tabular}{cccc}
-        \toprule
-        seed & NSGA-II & weighted & winner \\
-        \midrule
-        1 & HV & HV & ? \\
-        2 & HV & HV & ? \\
-        $\vdots$ & & & \\
-        30 & HV & HV & ? \\
-        \bottomrule
-      \end{tabular}
-
-      {\scriptsize (empty template, no data yet)}
-
-      \vspace{0.4em}
-      \raggedright
-      Same seed $\Rightarrow$ one pair. Then:
-      \begin{itemize}
-        \item \textbf{Sign test:} how often does NSGA-II win?
-        \item \textbf{Wilcoxon:} are the differences mostly on one side,
-          more than luck would give?
-      \end{itemize}
-    \end{column}
-  \end{columns}
-\end{frame}
-
-\begin{frame}{11~~Risks and next steps}
-  \begin{columns}[T]
-    \begin{column}{0.50\textwidth}
-      \textbf{Open questions and risks}
-      \small
-      \begin{itemize}
-        \setlength{\itemsep}{0.1em}
-        \item Do our scores really mean ``interesting''?
-          We will also look at the pictures.
-        \item Repair too strict $\Rightarrow$ search space too small.
-        \item Split budget $\Rightarrow$ fewer generations per weight vector.
-        \item Optional: \emph{novelty} (how new a rule is) as an extra goal.
-      \end{itemize}
-    \end{column}
-    \begin{column}{0.46\textwidth}
-      \textbf{Next steps}
-      \small
-      \begin{enumerate}
-        \item Simulator + 3 scores.
-        \item NSGA-II, weighted GA, archive.
-        \item True front: score all rules once.
-        \item Small test runs, then $\geq$30 seeds + tests.
-      \end{enumerate}
-    \end{column}
-  \end{columns}
+  \textbf{Risks}
+  \small
+  \begin{itemize}
+    \item Our scores may not match ``interesting'' $\Rightarrow$ we also look at the pictures.
+    \item Simulation is slow $\Rightarrow$ small grids ($28 \times 28$, 45 steps) per evaluation.
+  \end{itemize}
 
   \vspace{0.3em}
   \begin{block}{Next report}
